@@ -34,9 +34,10 @@ function applyConfig() {
     tanggalEl.textContent = umur ? `${CONFIG.tanggalUltah} · Ulang tahun ke-${umur}` : CONFIG.tanggalUltah;
   }
 
-  // Pasang sumber musik kalau ada
-  const audio = document.getElementById("bgMusic");
-  if (audio && CONFIG.musikSrc) {
+  // Pasang sumber musik kalau ada.
+  // Utamakan audio dari shell cover supaya musik sudah jalan sejak klik "Masuk".
+  const audio = window.__bgMusic || document.getElementById("bgMusic");
+  if (audio && CONFIG.musikSrc && !audio.src) {
     audio.src = CONFIG.musikSrc;
   }
 }
@@ -67,7 +68,7 @@ function initReveal() {
 
 // ===== Musik =====
 function initMusic() {
-  const audio = document.getElementById("bgMusic");
+  const audio = window.__bgMusic || document.getElementById("bgMusic");
   if (!audio) return;
 
   const btn = document.getElementById("musicBtn");
