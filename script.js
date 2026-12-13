@@ -1,7 +1,7 @@
 /**
  * Script kecil untuk halaman ulang tahun.
  * - Reveal animasi saat scroll
- * - Tombol play/pause musik
+ * - Musik latar autoplay + loop (opsional tombol play/pause)
  * - Placeholder fungsi personalisasi
  */
 
@@ -16,7 +16,8 @@ const CONFIG = {
   tanggalUltahTarget: "2026-12-13T00:00:00+07:00",
   // Taruh file musik (misal "musik.mp3") di folder yang sama,
   // lalu isi path di bawah ini. Kosongkan kalau belum ada.
-  musikSrc: ""                  // contoh: "musik.mp3"
+  musikSrc: "musik.mp3",        // contoh: "musik.mp3"
+  musikVolume: 0.55
 };
 
 function applyConfig() {
@@ -66,42 +67,53 @@ function initReveal() {
 
 // ===== Musik =====
 function initMusic() {
-  const btn = document.getElementById("musicBtn");
   const audio = document.getElementById("bgMusic");
+  if (!audio) return;
+
+  const btn = document.getElementById("musicBtn");
   const icon = document.getElementById("musicIcon");
   const text = document.getElementById("musicText");
-  if (!btn || !audio) return;
+
+  audio.loop = true;
+  audio.volume = CONFIG.musikVolume;
 
   function setPlaying(playing) {
-    btn.classList.toggle("playing", playing);
-    btn.setAttribute("aria-label", playing ? "Jeda musik" : "Putar musik");
+    if (btn) {
+      btn.classList.toggle("playing", playing);
+      btn.setAttribute("aria-label", playing ? "Jeda musik" : "Putar musik");
+    }
     if (icon) icon.textContent = playing ? "❚❚" : "♪";
     if (text) text.textContent = playing ? "Jeda musik" : "Putar musik";
   }
 
-  btn.addEventListener("click", async () => {
-    // Cek apakah sumber musik sudah diisi
-    const hasSource = audio.src && audio.src !== window.location.href;
-    if (!hasSource) {
-      alert("Belum ada file musik.\n\nTaruh file musik (misal: musik.mp3) di folder yang sama, lalu isi CONFIG.musikSrc di script.js.");
-      return;
-    }
+  function playMusic() {
+    if (!audio.paused) return;
+    audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  }
 
-    if (audio.paused) {
-      try {
-        await audio.play();
-        setPlaying(true);
-      } catch (err) {
-        console.warn("Gagal memutar musik:", err);
-        alert("Musik tidak bisa diputar. Pastikan file musiknya ada.");
+  // Coba autoplay setelah kode akses benar (masih dalam rangkaian klik user).
+  playMusic();
+
+  // Fallback: kalau browser masih blokir, musik mulai saat interaksi pertama.
+  const unlockAudio = () => playMusic();
+  document.addEventListener("pointerdown", unlockAudio);
+  document.addEventListener("keydown", unlockAudio);
+
+  if (btn) {
+    btn.addEventListener("click", () => {
+      if (audio.paused) playMusic();
+      else {
+        audio.pause();
+        setPlaying(false);
       }
-    } else {
-      audio.pause();
-      setPlaying(false);
-    }
-  });
+    });
+  }
 
-  audio.addEventListener("ended", () => setPlaying(false));
+  // Jaga-jaga kalau atribut loop diabaikan browser.
+  audio.addEventListener("ended", () => {
+    audio.currentTime = 0;
+    playMusic();
+  });
 }
 
 // ===== Lightbox (zoom foto) =====
